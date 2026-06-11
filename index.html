@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Batalla Naval</title>
+    <!-- Google AdSense (reemplaza ca-pub-XXXXX con tu ID real cuando lo tengas) -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #000;
+            overflow: hidden;
+            touch-action: none;
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+        }
+
+        /* Pantalla de sin conexión */
+        #no-connection {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #0a1520;
+            z-index: 9999;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        #no-connection.visible {
+            display: flex;
+        }
+        #no-connection h1 {
+            font-size: 28px;
+            margin-bottom: 15px;
+        }
+        #no-connection p {
+            font-size: 16px;
+            color: #99aacc;
+            margin-bottom: 25px;
+        }
+        #no-connection button {
+            padding: 12px 30px;
+            font-size: 18px;
+            background: #2d8b4e;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        #no-connection button:hover {
+            background: #3da85e;
+        }
+
+        /* Contenedor de anuncio intersticial */
+        #ad-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 8888;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        #ad-overlay.visible {
+            display: flex;
+        }
+        #ad-container {
+            width: 320px;
+            min-height: 250px;
+            background: #1a2a3a;
+            border: 2px solid #445566;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+        #ad-container p {
+            color: #667788;
+            font-size: 14px;
+        }
+        #ad-skip {
+            padding: 10px 25px;
+            font-size: 16px;
+            background: #445566;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+        #ad-skip.active {
+            opacity: 1;
+            pointer-events: auto;
+            background: #2d8b4e;
+        }
+        #ad-timer {
+            color: #99aacc;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Pantalla sin conexión -->
+    <div id="no-connection">
+        <h1>📡 Sin Conexión</h1>
+        <p>Se requiere conexión a internet para jugar.<br>Conéctate a WiFi o datos móviles.</p>
+        <button onclick="checkConnection()">🔄 Reintentar</button>
+    </div>
+
+    <!-- Anuncio intersticial (entre partidas) -->
+    <div id="ad-overlay">
+        <div id="ad-container">
+            <!-- Aquí se inserta el anuncio de AdSense/AdMob -->
+            <ins class="adsbygoogle"
+                style="display:block;width:300px;height:250px"
+                data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+                data-ad-slot="XXXXXXXXXX"></ins>
+            <p id="ad-placeholder">Espacio publicitario</p>
+        </div>
+        <button id="ad-skip">Continuar</button>
+        <span id="ad-timer"></span>
+    </div>
+
+    <script>
+        // ===== VERIFICACIÓN DE CONEXIÓN =====
+        function checkConnection() {
+            if (navigator.onLine) {
+                document.getElementById('no-connection').classList.remove('visible');
+                return true;
+            } else {
+                document.getElementById('no-connection').classList.add('visible');
+                return false;
+            }
+        }
+
+        // Verificar al cargar
+        if (!checkConnection()) {
+            // Esperar hasta que haya conexión
+        }
+
+        // Escuchar cambios de conexión
+        window.addEventListener('online', () => {
+            document.getElementById('no-connection').classList.remove('visible');
+        });
+        window.addEventListener('offline', () => {
+            document.getElementById('no-connection').classList.add('visible');
+        });
+
+        // ===== SISTEMA DE ANUNCIOS =====
+        let adDeathCount = 0;
+        const AD_FREQUENCY = 3; // Mostrar anuncio cada 3 muertes
+        const AD_WAIT_SECONDS = 5; // Segundos antes de poder cerrar
+
+        function showAd() {
+            // Si compró versión sin anuncios, no mostrar
+            if (localStorage.getItem('navalNoAds') === 'true') return false;
+
+            adDeathCount++;
+            if (adDeathCount % AD_FREQUENCY !== 0) return false;
+
+            const overlay = document.getElementById('ad-overlay');
+            const skipBtn = document.getElementById('ad-skip');
+            const timerText = document.getElementById('ad-timer');
+
+            overlay.classList.add('visible');
+            skipBtn.classList.remove('active');
+            skipBtn.textContent = 'Continuar';
+
+            // Intentar cargar anuncio real
+            try {
+                (adsbygoogle = window.adsbygoogle || []).push({});
+                document.getElementById('ad-placeholder').style.display = 'none';
+            } catch(e) {
+                // AdSense no disponible, mostrar placeholder
+                document.getElementById('ad-placeholder').style.display = 'block';
+            }
+
+            // Countdown para poder cerrar
+            let remaining = AD_WAIT_SECONDS;
+            timerText.textContent = 'Puedes continuar en ' + remaining + 's';
+
+            const countdown = setInterval(() => {
+                remaining--;
+                if (remaining <= 0) {
+                    clearInterval(countdown);
+                    skipBtn.classList.add('active');
+                    skipBtn.textContent = '▶ Continuar';
+                    timerText.textContent = '';
+                } else {
+                    timerText.textContent = 'Puedes continuar en ' + remaining + 's';
+                }
+            }, 1000);
+
+            skipBtn.onclick = () => {
+                if (skipBtn.classList.contains('active')) {
+                    overlay.classList.remove('visible');
+                }
+            };
+
+            return true;
+        }
+
+        function canPlay() {
+            return navigator.onLine;
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+    <script src="/socket.io/socket.io.js" onerror="window.io=function(){return{on:function(){},emit:function(){},connect:function(){},disconnect:function(){},connected:false}}"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/effects.js"></script>
+    <script src="js/powerups.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/skins-scene.js"></script>
+</body>
+</html>
